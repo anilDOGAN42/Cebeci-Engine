@@ -1,30 +1,13 @@
 #include "shader.hpp"
-#include <fstream>
-#include <iostream>
 #include <string>
 
 namespace CebeciEngine::Render{
-Shader::Shader(GLenum shaderType, char* sourceFile) {
-    id = glCreateShader(shaderType);
-
-    std::ifstream srcFile(sourceFile, std::ios::in | std::ios::binary);
-    
-    if (!srcFile) {
-        throw std::runtime_error("Shader dosyası açılamadı!");
-    }
-
-    std::string code((std::istreambuf_iterator<char>(srcFile)),
-                      std::istreambuf_iterator<char>());
-
-    srcFile.close();
-
-    source = code;           
-    src = source.c_str();      
+Shader::Shader(GLenum shaderType, std::string source) {
+    this->id=glCreateShader(shaderType);
+    const char* sourcePtr = source.c_str();
+    glShaderSource(id, 1, &sourcePtr, nullptr);
 }
 
-void Shader::createShader(){
-    glShaderSource(id,1,&src,nullptr);
-}
 
 void Shader::compileShader(){
     glCompileShader(id);

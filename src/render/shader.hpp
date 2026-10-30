@@ -3,28 +3,34 @@
 #include <string>
 
 namespace CebeciEngine::Render{
+
+class RenderManager;
 class Shader {
 public:
-    Shader(GLenum shaderType, char* sourceFile);
-    void createShader();
+    Shader(GLenum shaderType, std::string source);
     void compileShader();
     ~Shader();
 
     unsigned int id;
 
 private:
-    std::string source;  
-    const char* src;     
+    friend class RenderManager;
+    std::string source;
 };
 
 
 class ShaderProgram{
 public:
-    ShaderProgram();
+
     void attachShader(unsigned int id);
     void linkProgram();
     void use();
     unsigned int id;
+
+
+private:
+    friend class RenderManager;
+    ShaderProgram();
     ~ShaderProgram();
 };
 }

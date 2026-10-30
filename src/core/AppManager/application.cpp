@@ -1,5 +1,6 @@
 #include "application.hpp"
 #include "ObjectManager.hpp"
+#include "RenderManager.hpp"
 #include "Task.hpp"
 #include "TaskManager.hpp"
 #include "Thread.hpp"
@@ -7,13 +8,16 @@
 #include "shader.hpp"
 #include "Input.hpp"
 #include "stbi_impl.hpp"
+#include <fstream>
 #include <iostream>
+#include <string>
 #include <vector>
 
 using namespace CebeciEngine::Render;
 using CebeciEngine::Core::App::Object::ObjectManager;
 TaskManager& taskManager=TaskManager::instance();
 ObjectManager& objectManager=ObjectManager::instance();
+RenderManager& renderManager=RenderManager::instance();
 namespace CebeciEngine::Core::App {
 
 App::App()=default;
@@ -159,16 +163,33 @@ int App::run(){
     if(fault) return 1;
     Input::Input& input= Input::Input::instance();
     if(initLog & 0b11100000){
-        Shader* VertexShader=new Shader(GL_VERTEX_SHADER,(char*)"./shaders/vs.glsl");
-        Shader* FragmentShader=new Shader(GL_FRAGMENT_SHADER,(char*)"./shaders/fs.glsl");
+        //Get shaders source
+        std::ifstream vertexShaderFile("./shaders/vs.glsl",std::ios::in | std::ios::binary | std::ios::ate);
+        std::ifstream fragmentShaderFile("./shaders/fs.glsl",std::ios::in | std::ios::binary | std::ios::ate);
 
-        VertexShader->createShader();
-        FragmentShader->createShader();
+        std::string vertexShaderSource;
+        std::string fragmentShaderSource;
+
+        std::streamsize vertexShaderFileSize = vertexShaderFile.tellg();
+        vertexShaderFile.seekg(0, std::ios::beg);
+
+        std::streamsize fragmentShaderFileSize = fragmentShaderFile.tellg();
+        fragmentShaderFile.seekg(0, std::ios::beg);
+
+        vertexShaderSource.resize(static_cast<size_t>(vertexShaderFileSize));
+        fragmentShaderSource.resize(static_cast<size_t>(fragmentShaderFileSize));
+
+
+        vertexShaderFile.read(&vertexShaderSource[0], vertexShaderFileSize);
+        fragmentShaderFile.read(&fragmentShaderSource[0], fragmentShaderFileSize);
+
+        Shader* VertexShader=new Shader(GL_VERTEX_SHADER,(char*)vertexShaderSource.c_str());
+        Shader* FragmentShader=new Shader(GL_FRAGMENT_SHADER,(char*)fragmentShaderSource.c_str());
 
         VertexShader->compileShader();
         FragmentShader->compileShader();
 
-        shaderProgram= new ShaderProgram;
+        shaderProgram= Render::RenderManager::instance().createShaderProgram();
 
         shaderProgram->attachShader(VertexShader->id);
         shaderProgram->attachShader(FragmentShader->id);
@@ -209,8 +230,7 @@ int App::run(){
 
         taskManager.deleteAllThreads();
         objectManager.deleteAllObjects();
-
-        delete shaderProgram;
+        renderManager.deleteAllRenderVariables();
 
         glfwDestroyWindow(window);
         glfwTerminate();
