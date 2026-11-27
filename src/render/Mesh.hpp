@@ -4,6 +4,7 @@
 #include "node.hpp"
 #include "texture.hpp"
 #include "vertex.hpp"
+#include <cstddef>
 #include <vector>
 #include <Object.hpp>
 
@@ -11,14 +12,11 @@ namespace CebeciEngine {
 namespace Core{class node;}
 using Core::node;
 namespace Render{
+class RenderPass;
 class Mesh:public CebeciEngine::Core::App::Object::Object{
 public:
-    Mesh(std::vector<vertex> verticies);
+    Mesh(std::vector<vertex> verticies,unsigned int renderPassIndex);
     ~Mesh();
-
-    void draw();
-
-    void changeTexture(Texture::Texture2D* texture);
 
     void changeVerticies(std::vector<vertex>* verticies);
 
@@ -27,12 +25,12 @@ public:
     VBO vbo;
     VAO vao;
 
-private:
     Texture::Texture2D* texture;
-    
+private:
     std::vector<vertex> verticies;
 
-    unsigned int shaderProgram;
+    size_t shaderProgramId;
+    RenderPass* pass;
 };
 }
 }

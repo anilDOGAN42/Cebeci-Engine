@@ -93,13 +93,6 @@ std::vector<node*>& scene::getNodes(){
     return Nodes;
 }
 
-void scene::drawScene(){
-    for(int i = 0;i<Nodes.size();i++){
-        Mesh* mesh=Nodes[i]->getChildByType<Mesh>();
-        if(mesh) mesh->draw();
-    }
-}
-
 void scene::addNode(node* Node){
     Nodes.push_back(Node);
 }

@@ -21,8 +21,6 @@ public:
     bool removeChild(Object* object);
 
     std::vector<node*>& getNodes();
-
-    void drawScene();
     
     void setCamera(Render::Camera::camera* camera);
     Render::Camera::camera* getActiveCamera();

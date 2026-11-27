@@ -1,5 +1,6 @@
 #include "application.hpp"
 #include "ObjectManager.hpp"
+#include "Render.hpp"
 #include "RenderManager.hpp"
 #include "Task.hpp"
 #include "TaskManager.hpp"
@@ -8,9 +9,7 @@
 #include "shader.hpp"
 #include "Input.hpp"
 #include "stbi_impl.hpp"
-#include <fstream>
 #include <iostream>
-#include <string>
 #include <vector>
 
 using namespace CebeciEngine::Render;
@@ -37,6 +36,68 @@ void App::changeScreenRatio(float ratio){
     screenRatio=ratio;
 }
 
+void APIENTRY glDebugOutput(GLenum source,
+                            GLenum type,
+                            unsigned int id,
+                            GLenum severity,
+                            GLsizei length,
+                            const char* message,
+                            const void* userParam)
+{
+    // İstersen önemsiz bildirimleri (notification) filtreleyebilirsin
+    if (id == 131169 || id == 131185 || id == 131218 || id == 131204) return;
+
+    std::cout << "---------------\n";
+    std::cout << "Debug mesajı (" << id << "): " << message << "\n";
+
+    switch (source)
+    {
+        case GL_DEBUG_SOURCE_API:             std::cout << "Kaynak: API"; break;
+        case GL_DEBUG_SOURCE_WINDOW_SYSTEM:   std::cout << "Kaynak: Pencere Sistemi"; break;
+        case GL_DEBUG_SOURCE_SHADER_COMPILER: std::cout << "Kaynak: Shader Derleyici"; break;
+        case GL_DEBUG_SOURCE_THIRD_PARTY:     std::cout << "Kaynak: Üçüncü Parti"; break;
+        case GL_DEBUG_SOURCE_APPLICATION:     std::cout << "Kaynak: Uygulama"; break;
+        case GL_DEBUG_SOURCE_OTHER:           std::cout << "Kaynak: Diğer"; break;
+    }
+    std::cout << "\n";
+
+    switch (type)
+    {
+        case GL_DEBUG_TYPE_ERROR:               std::cout << "Tip: Hata"; break;
+        case GL_DEBUG_TYPE_DEPRECATED_BEHAVIOR: std::cout << "Tip: Kullanımdan Kalkan Davranış"; break;
+        case GL_DEBUG_TYPE_UNDEFINED_BEHAVIOR:  std::cout << "Tip: Tanımsız Davranış"; break;
+        case GL_DEBUG_TYPE_PORTABILITY:         std::cout << "Tip: Taşınabilirlik"; break;
+        case GL_DEBUG_TYPE_PERFORMANCE:         std::cout << "Tip: Performans"; break;
+        case GL_DEBUG_TYPE_MARKER:              std::cout << "Tip: İşaretçi"; break;
+        case GL_DEBUG_TYPE_PUSH_GROUP:          std::cout << "Tip: Grup Ekle"; break;
+        case GL_DEBUG_TYPE_POP_GROUP:           std::cout << "Tip: Grup Çıkar"; break;
+        case GL_DEBUG_TYPE_OTHER:               std::cout << "Tip: Diğer"; break;
+    }
+    std::cout << "\n";
+
+    switch (severity)
+    {
+        case GL_DEBUG_SEVERITY_HIGH:         std::cout << "Önem: Yüksek"; break;
+        case GL_DEBUG_SEVERITY_MEDIUM:       std::cout << "Önem: Orta"; break;
+        case GL_DEBUG_SEVERITY_LOW:          std::cout << "Önem: Düşük"; break;
+        case GL_DEBUG_SEVERITY_NOTIFICATION: std::cout << "Önem: Bildirim"; break;
+    }
+    std::cout << "\n\n";
+}
+
+void enableOpenGLDebug()
+{
+    int flags = 0;
+    glGetIntegerv(GL_CONTEXT_FLAGS, &flags);
+    if (flags & GL_CONTEXT_FLAG_DEBUG_BIT)
+    {
+        glEnable(GL_DEBUG_OUTPUT);
+        glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS); // Hatayı tam çağrı anında yakalar
+        glDebugMessageCallback(glDebugOutput, nullptr);
+        glDebugMessageControl(GL_DONT_CARE, GL_DONT_CARE, GL_DONT_CARE, 0, nullptr, GL_TRUE);
+    }
+}
+
 void App::init(char* name,int windowWidth,int windowHeight){
     
     if (glfwInit()) {
@@ -47,7 +108,8 @@ void App::init(char* name,int windowWidth,int windowHeight){
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-        
+    glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, GLFW_TRUE);
+    
     window = glfwCreateWindow(windowWidth, windowHeight, name, nullptr, nullptr);
     if (!window) {
         glfwTerminate();
@@ -61,6 +123,8 @@ void App::init(char* name,int windowWidth,int windowHeight){
     if (gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
         initLog = initLog | 0b00100000;
     }
+
+    enableOpenGLDebug();
 
     if(initLog & 0b11100000){
         glViewport(0,0,windowWidth,windowHeight);
@@ -155,57 +219,19 @@ std::vector<scene*>& App::getActiveScenes(){
     return activeScenes;
 }
 
-unsigned int App::getShaderProgramID(){
-    return shaderProgram->id;
-}
-
 int App::run(){
     if(fault) return 1;
     Input::Input& input= Input::Input::instance();
     if(initLog & 0b11100000){
-        //Get shaders source
-        std::ifstream vertexShaderFile("./shaders/vs.glsl",std::ios::in | std::ios::binary | std::ios::ate);
-        std::ifstream fragmentShaderFile("./shaders/fs.glsl",std::ios::in | std::ios::binary | std::ios::ate);
-
-        std::string vertexShaderSource;
-        std::string fragmentShaderSource;
-
-        std::streamsize vertexShaderFileSize = vertexShaderFile.tellg();
-        vertexShaderFile.seekg(0, std::ios::beg);
-
-        std::streamsize fragmentShaderFileSize = fragmentShaderFile.tellg();
-        fragmentShaderFile.seekg(0, std::ios::beg);
-
-        vertexShaderSource.resize(static_cast<size_t>(vertexShaderFileSize));
-        fragmentShaderSource.resize(static_cast<size_t>(fragmentShaderFileSize));
-
-
-        vertexShaderFile.read(&vertexShaderSource[0], vertexShaderFileSize);
-        fragmentShaderFile.read(&fragmentShaderSource[0], fragmentShaderFileSize);
-
-        Shader* VertexShader=new Shader(GL_VERTEX_SHADER,(char*)vertexShaderSource.c_str());
-        Shader* FragmentShader=new Shader(GL_FRAGMENT_SHADER,(char*)fragmentShaderSource.c_str());
-
-        VertexShader->compileShader();
-        FragmentShader->compileShader();
-
-        shaderProgram= Render::RenderManager::instance().createShaderProgram();
-
-        shaderProgram->attachShader(VertexShader->id);
-        shaderProgram->attachShader(FragmentShader->id);
-
-        shaderProgram->linkProgram();
-            
-        shaderProgram->use();
-
-        delete VertexShader;
-        delete FragmentShader;
-
-        glEnable(GL_BLEND);
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
         glfwSwapBuffers(window);
         glfwPollEvents();
+
+        RenderManager& renderManager= RenderManager::instance();
+
+        MainRenderPass* pass=(MainRenderPass*)renderManager.createRenderPass<MainRenderPass>();
+
+        pass->Init();
 
         while (!glfwWindowShouldClose(window) && !fault) {
             glClearColor(0.0f, 0.5f, 0.7f, 1.0f);
@@ -217,7 +243,7 @@ int App::run(){
                 task->run();
             }
     
-            activeScenes[0]->drawScene();    
+            renderManager.Render();    
 
             glfwSwapBuffers(window);
             glfwPollEvents();

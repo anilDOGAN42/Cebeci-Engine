@@ -1,5 +1,6 @@
 #pragma once
 #include "RenderPass.hpp"
+#include "VertexAttribute.hpp"
 #include "application.hpp"
 #include "shader.hpp"
 #include <vector>
@@ -10,7 +11,21 @@ public:
     static RenderManager& instance();
 
     ShaderProgram* createShaderProgram();
-    RenderPass* createRenderPass();
+
+    template<typename T>
+    RenderPass* createRenderPass(){
+        RenderPass* pass= new T();
+        this->RenderPasses.push_back(pass);
+
+        return pass;
+    }
+    Vertex::VertexAttribute* createVertexAttribute(size_t totalSize);
+
+    RenderPass* getRenderPass(unsigned int id);
+    ShaderProgram* getShaderProgram(unsigned int id);
+    Vertex::VertexAttribute* getVertexAttribute(unsigned int id);
+
+    void Render();
 
 private:
     friend class CebeciEngine::Core::App::App;
@@ -22,7 +37,7 @@ private:
 
     std::vector<RenderPass*> RenderPasses;
     std::vector<ShaderProgram*> ShaderPrograms;
-    
+    std::vector<Vertex::VertexAttribute*> VertexAttributes;
 
 };
 

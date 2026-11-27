@@ -24,8 +24,6 @@ public:
     App(const App&) = delete;
     App& operator=(const App&) = delete;
 
-    unsigned int getShaderProgramID();
-
     float getScreenRatio();
 
     bool isSceneActive(unsigned int sceneId);

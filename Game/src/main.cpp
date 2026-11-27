@@ -9,6 +9,7 @@
 #include "scene.hpp"
 #include "texture.hpp"
 #include "transform.hpp"
+#include "vertex.hpp"
 #include <vector>
 #include <glm/fwd.hpp>
 
@@ -77,6 +78,13 @@ static std::vector<vertex> mesh={
         vertex{{0.5,-0.5,0.5},{1,0}},
 
 };
+
+static std::vector<vertex> triangle{
+    vertex{{-0.5,0,0},{0,0}},
+    vertex{{-0.5,0.5,0},{0,0}},
+    vertex{{0.5,0,0},{0,0}}
+};
+
 class CameraUpdate:public Task{
 public:
     void Update(double deltaTime) override{
@@ -214,10 +222,10 @@ class initTask:public Task{
 public:
     void Init() override{
         Obje=new node();
-        objeMesh=new Mesh(mesh);
+        objeMesh=new Mesh(mesh,0);
 
         Texture::Texture2D* texture=new Texture::Texture2D((char*)"./textures/doku1.png");
-        objeMesh->changeTexture(texture);
+        objeMesh->texture=texture;
 
         Obje->addChild(texture);
 
@@ -234,14 +242,14 @@ public:
         Obje->addChild(moveObjectTask);
         
         node* ObjeChild=new node{};
-        ObjeChild->addChild(new Mesh(mesh));
-        ObjeChild->getChildByType<Mesh>()->changeTexture(texture);
+        ObjeChild->addChild(new Mesh(mesh,0));
+        ObjeChild->getChildByType<Mesh>()->texture=texture;
 
         ObjeChild->getChildByType<Transform>()->setPosition({-3,0,0});
 
         node* childChild=new node{};
-        childChild->addChild(new Mesh(mesh));
-        childChild->getChildByType<Mesh>()->changeTexture(texture);
+        childChild->addChild(new Mesh(mesh,0));
+        childChild->getChildByType<Mesh>()->texture=texture;
 
         childChild->getChildByType<Transform>()->setPosition({-3,0,0});
 
