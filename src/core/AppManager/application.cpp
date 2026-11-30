@@ -1,6 +1,5 @@
 #include "application.hpp"
 #include "ObjectManager.hpp"
-#include "Render.hpp"
 #include "RenderManager.hpp"
 #include "Task.hpp"
 #include "TaskManager.hpp"
@@ -9,6 +8,8 @@
 #include "shader.hpp"
 #include "Input.hpp"
 #include "stbi_impl.hpp"
+#include <cstdlib>
+#include <cstring>
 #include <iostream>
 #include <vector>
 
@@ -44,7 +45,6 @@ void APIENTRY glDebugOutput(GLenum source,
                             const char* message,
                             const void* userParam)
 {
-    // İstersen önemsiz bildirimleri (notification) filtreleyebilirsin
     if (id == 131169 || id == 131185 || id == 131218 || id == 131204) return;
 
     std::cout << "---------------\n";
@@ -92,7 +92,7 @@ void enableOpenGLDebug()
     if (flags & GL_CONTEXT_FLAG_DEBUG_BIT)
     {
         glEnable(GL_DEBUG_OUTPUT);
-        glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS); // Hatayı tam çağrı anında yakalar
+        glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS);
         glDebugMessageCallback(glDebugOutput, nullptr);
         glDebugMessageControl(GL_DONT_CARE, GL_DONT_CARE, GL_DONT_CARE, 0, nullptr, GL_TRUE);
     }
@@ -129,9 +129,6 @@ void App::init(char* name,int windowWidth,int windowHeight){
     if(initLog & 0b11100000){
         glViewport(0,0,windowWidth,windowHeight);
         glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
-        
-        glEnable(GL_DEPTH_TEST);
-        glDepthFunc(GL_LESS);
 
     }
 
@@ -219,6 +216,12 @@ std::vector<scene*>& App::getActiveScenes(){
     return activeScenes;
 }
 
+void App::giveFault(const char* log){
+    this->faultLog=(char*)malloc(strlen(log));
+    strcpy(faultLog, log);
+    this->fault=true;
+}
+
 int App::run(){
     if(fault) return 1;
     Input::Input& input= Input::Input::instance();
@@ -229,9 +232,7 @@ int App::run(){
 
         RenderManager& renderManager= RenderManager::instance();
 
-        MainRenderPass* pass=(MainRenderPass*)renderManager.createRenderPass<MainRenderPass>();
-
-        pass->Init();
+        renderManager.initPasses();
 
         while (!glfwWindowShouldClose(window) && !fault) {
             glClearColor(0.0f, 0.5f, 0.7f, 1.0f);
@@ -251,7 +252,8 @@ int App::run(){
 
         if(fault){
             if(faultLog!=nullptr)
-            std::cerr<<faultLog;
+                std::cerr<<faultLog;
+            return 1;
         }
 
         taskManager.deleteAllThreads();

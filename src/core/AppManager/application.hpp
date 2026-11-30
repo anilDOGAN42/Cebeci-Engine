@@ -38,6 +38,8 @@ public:
 
     void changeScreenRatio(float ratio);
 
+    void giveFault(const char* log);
+
     int run();
 
 private:

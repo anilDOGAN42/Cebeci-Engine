@@ -11,14 +11,16 @@ static CebeciEngine::Core::App::App& app=CebeciEngine::Core::App::App::instance(
 static CebeciEngine::Render::RenderManager& renderManager=CebeciEngine::Render::RenderManager::instance();
 
 namespace CebeciEngine::Render {
-Mesh::Mesh(std::vector<vertex> verticies,unsigned int renderPassIndex):pass(renderManager.getRenderPass(renderPassIndex)),vao(VAO(renderManager.getVertexAttribute(renderManager.getRenderPass(renderPassIndex)->getVertexAttributeIndex()))){
+Mesh::Mesh(std::vector<vertex> verticies,unsigned int renderPassIndex):vao(VAO(renderManager.getVertexAttribute(renderManager.getRenderPass(renderPassIndex)->getVertexAttributeIndex()))){
+    this->pass=renderManager.getRenderPass(renderPassIndex);
+    pass->addMesh(this);
+
     isSingleton=true;
     this->shaderProgramId=renderManager.getShaderProgram(pass->getShaderProgramIndex())->id;
 
     this->verticies=verticies;
     this->changeVerticies(&this->verticies);
 
-    RenderManager::instance().getRenderPass(0)->addMesh(this);
 }
 
 Mesh::~Mesh(){

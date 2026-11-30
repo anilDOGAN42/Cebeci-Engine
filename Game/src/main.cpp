@@ -80,9 +80,13 @@ static std::vector<vertex> mesh={
 };
 
 static std::vector<vertex> triangle{
-    vertex{{-0.5,0,0},{0,0}},
-    vertex{{-0.5,0.5,0},{0,0}},
-    vertex{{0.5,0,0},{0,0}}
+    vertex{{-1,-1,0},{0,0}},
+    vertex{{-1,1,0},{0,1}},
+    vertex{{1,-1,0},{1,0}},
+    vertex{{-1,1,0},{0,1}},
+    vertex{{1,1,0},{1,1}},
+    vertex{{1,-1,0},{1,0}},
+
 };
 
 class CameraUpdate:public Task{
@@ -91,6 +95,7 @@ public:
         App::Input::Input& input = App::Input::Input::instance();
 
         float speed = 1.5f;
+        unsigned int sensivity=5;
 
         cam->lock();
         glm::vec3 camRotation=cam->camRotation;
@@ -145,8 +150,8 @@ public:
         }
 
         cam->lock();
-        cam->camRotation.y -= input.getMouseDX() * deltaTime*2;
-        cam->camRotation.x -= input.getMouseDY() * deltaTime*2;
+        cam->camRotation.y -= input.getMouseDX() * deltaTime * sensivity;
+        cam->camRotation.x -= input.getMouseDY() * deltaTime * sensivity;
 
         cam->calculate();
         cam->unlock();
@@ -218,20 +223,28 @@ public:
     }
 
 };
+
+class negativeDeltaTimeTask:public Task{
+public:
+    void Update(double deltaTime) override{
+
+    }
+};
 class initTask:public Task{
 public:
     void Init() override{
+
+        negativeDeltaTimeTask* negative=new negativeDeltaTimeTask{};
+        negative->activate();
+        TaskManager::instance().addTaskToMainThread(negative);
+
         Obje=new node();
-        objeMesh=new Mesh(mesh,0);
-
-        Texture::Texture2D* texture=new Texture::Texture2D((char*)"./textures/doku1.png");
-        objeMesh->texture=texture;
-
-        Obje->addChild(texture);
+        objeMesh=new Mesh(mesh,1);
+        Obje->addChild(new Texture::Texture2D((char*)"./textures/doku1.png"));
 
         cam=new Camera::camera3D(100.0f,90.0f);
 
-        cam->camPosition={0,0,-3};
+        cam->camPosition={0,0,3};
         cam->camRotation={0,0,0};
 
         cam->calculate();
@@ -240,16 +253,17 @@ public:
 
         moveObject* moveObjectTask=new moveObject;
         Obje->addChild(moveObjectTask);
+
         
         node* ObjeChild=new node{};
-        ObjeChild->addChild(new Mesh(mesh,0));
-        ObjeChild->getChildByType<Mesh>()->texture=texture;
+        ObjeChild->addChild(new Mesh(mesh,1));
+        ObjeChild->addChild(new Texture::Texture2D((char*)"./textures/doku1.png"));
 
         ObjeChild->getChildByType<Transform>()->setPosition({-3,0,0});
 
         node* childChild=new node{};
-        childChild->addChild(new Mesh(mesh,0));
-        childChild->getChildByType<Mesh>()->texture=texture;
+        childChild->addChild(new Mesh(mesh,1));
+        childChild->addChild(new Texture::Texture2D((char*)"./textures/doku1.png"));
 
         childChild->getChildByType<Transform>()->setPosition({-3,0,0});
 
@@ -258,6 +272,11 @@ public:
         Obje->addChild(ObjeChild);
         sahne->addChild(Obje);
         sahne->setCamera(cam);
+
+        node* tri=new node();
+        tri->addChild(new Mesh(triangle,2));
+
+        sahne->addChild(tri);
 
         sahne->activate();
         
@@ -280,11 +299,12 @@ int main() {
 
     sahne=new scene();
     app->activateScene(app->addScene(sahne));
-    initTask* InitTask=new initTask;
-    InitTask->activate();
-    TaskManager::instance().addTaskToMainThread(InitTask);
-    
-    app->run();
 
-    return 0;
+    initTask* InitTask=new initTask{};
+
+    InitTask->activate();
+
+    TaskManager::instance().addTaskToMainThread(InitTask);
+
+    return app->run();;
 }

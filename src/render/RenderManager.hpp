@@ -26,6 +26,7 @@ public:
     Vertex::VertexAttribute* getVertexAttribute(unsigned int id);
 
     void Render();
+    void initPasses();// This function is for Render Engine. The Render Engine must define this fuction
 
 private:
     friend class CebeciEngine::Core::App::App;
