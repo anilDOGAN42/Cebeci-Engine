@@ -5,13 +5,14 @@
 
 /src/glad.c
 
-!/Game/
-!/Game/**
+!/Examples/
+!/Examples/**
 
 !/Build Configuration Files/
 !/Build Configuration Files/**
 
 !Logo.png
+!CREDITS.md
 
 !.gitignore
 !LICENSE

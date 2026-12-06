@@ -240,7 +240,7 @@ public:
 
         Obje=new node();
         objeMesh=new Mesh(mesh,1);
-        Obje->addChild(new Texture::Texture2D((char*)"./textures/doku1.png"));
+        Obje->addChild(new Texture::Texture2D((char*)"./textures/tile_1.png"));
 
         cam=new Camera::camera3D(100.0f,90.0f);
 
@@ -257,13 +257,13 @@ public:
         
         node* ObjeChild=new node{};
         ObjeChild->addChild(new Mesh(mesh,1));
-        ObjeChild->addChild(new Texture::Texture2D((char*)"./textures/doku1.png"));
+        ObjeChild->addChild(new Texture::Texture2D((char*)"./textures/tile_1.png"));
 
         ObjeChild->getChildByType<Transform>()->setPosition({-3,0,0});
 
         node* childChild=new node{};
         childChild->addChild(new Mesh(mesh,1));
-        childChild->addChild(new Texture::Texture2D((char*)"./textures/doku1.png"));
+        childChild->addChild(new Texture::Texture2D((char*)"./textures/tile_1.png"));
 
         childChild->getChildByType<Transform>()->setPosition({-3,0,0});
 
